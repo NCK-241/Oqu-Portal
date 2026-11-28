@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Менің жазбаларым{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Менің жазбаларым</h1><p>Материал қосып, оны әкімшіге тексеруге жіберіңіз.</p></div><a class="button" href="/teacher/editor">Жаңа жарияланым</a></div>
+<div class="panel rows">
+{% for item in items %}
+  <article class="list-row">
+    <div><p class="subject">{{ item.subject.name }}</p><h2><a href="/publication/{{ item.id }}">{{ item.title }}</a></h2>{% if item.review_note %}<p class="notice">{{ item.review_note }}</p>{% endif %}</div>
+    <div class="actions"><span class="tag {{ item.state }}">{{ states[item.state] }}</span>{% if item.state in ['draft', 'returned'] %}<a class="button subtle small" href="/teacher/editor?publication_id={{ item.id }}">Өңдеу</a>{% else %}<a class="button subtle small" href="/publication/{{ item.id }}">Қарау</a>{% endif %}</div>
+  </article>
+{% else %}<div class="empty"><h2>Әзірге жазба жоқ</h2><p>Алғашқы материалды немесе хабарландыруды қосыңыз.</p></div>
+{% endfor %}
+</div>
+{% endblock %}

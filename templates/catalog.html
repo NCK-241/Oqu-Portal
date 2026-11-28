@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero catalog-hero">
+  <div><h1>Оқу материалдары</h1><p>Дәрістер, практикалық жұмыстар және хабарландырулар.</p></div>
+  <div class="hero-art" aria-hidden="true"><i></i><i></i><i></i></div>
+</section>
+<form class="filters panel" action="/" method="get">
+  <label>Материал іздеу<input type="search" name="q" value="{{ q }}" placeholder="Материалдың атауын енгізіңіз" maxlength="200"></label>
+  <label>Пән<select name="subject"><option value="">Барлық пәндер</option>{% for option in subjects %}<option value="{{ option.id }}" {% if subject == option.id %}selected{% endif %}>{{ option.name }}</option>{% endfor %}</select></label>
+  <label>Түрі<select name="kind"><option value="">Барлық түрлер</option>{% for key, label in kinds.items() %}<option value="{{ key }}" {% if kind == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <button class="button">Іздеу</button>
+  {% if q or subject or kind %}<a class="button subtle" href="/">Тазарту</a>{% endif %}
+</form>
+<div class="section-heading"><h2>Жарияланымдар</h2><span>{{ total }} нәтиже</span></div>
+{% if items %}
+<div class="cards">
+  {% for item in items %}
+  <article class="card panel">
+    <div class="card-tags">
+      <span class="tag">{{ kinds.get(item.kind, item.kind) }}</span>
+      {% if item.recipient_id %}<span class="tag personal">{{ 'Сізге арналған' if viewer.role == 'student' else 'Жеке' }}</span>
+      {% elif item.group_id %}<span class="tag personal">{{ item.group.name }} тобы</span>{% endif %}
+    </div>
+    <p class="subject">{{ item.subject.name }}</p>
+    <h3><a href="/publication/{{ item.id }}">{{ item.title }}</a></h3>
+    <p class="excerpt">{{ item.description }}</p>
+    <div class="card-footer"><span>{{ item.author.full_name }}</span><time>{{ item.published_at | localdate }}</time></div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel empty"><h3>Жарияланым табылмады</h3>{% if q or subject or kind %}<p>Іздеу мәтінін немесе сүзгілерді өзгертіңіз.</p>{% else %}<p>Сізге қолжетімді жарияланымдар осы жерде көрінеді.</p>{% endif %}</div>
+{% endif %}
+{% if pages > 1 %}
+<nav class="pagination" aria-label="Нәтиже беттері">
+  {% if page > 1 %}<a class="button subtle" href="/?{{ previous }}">Алдыңғы</a>{% endif %}
+  <span>{{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a class="button subtle" href="/?{{ following }}">Келесі</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

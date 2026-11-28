@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Басқару{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Порталды басқару</h1><p>Жарияланымдарды тексеріңіз, студенттерді топтарға және оқытушы рөліне тағайындаңыз.</p></div>
+</div>
+<nav class="tabs" aria-label="Басқару бөлімдері">
+  {% for key, label in [('queue', 'Тексеру кезегі'), ('published', 'Жарияланған'), ('users', 'Қолданушылар'), ('settings', 'Пәндер мен топтар')] %}
+  <a href="/admin?tab={{ key }}" {% if key == tab %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% if tab in ['queue', 'published'] %}
+<div class="panel rows">
+  {% for item in items %}
+  <article class="list-row">
+    <div><p class="subject">{{ item.subject.name }} · {{ kinds.get(item.kind, item.kind) }}</p><h2><a href="/publication/{{ item.id }}">{{ item.title }}</a></h2><p class="muted">{{ item.author.full_name }} · {{ (item.submitted_at or item.published_at) | localdate }}</p></div>
+    <a class="button subtle small" href="/publication/{{ item.id }}">{{ 'Тексеру' if tab == 'queue' else 'Қарау' }}</a>
+  </article>
+  {% else %}<div class="empty"><h2>{{ 'Тексеру кезегі бос' if tab == 'queue' else 'Жарияланған жазба жоқ' }}</h2></div>
+  {% endfor %}
+</div>
+{% elif tab == 'users' %}
+<div class="panel rows">
+  {% for account in users %}
+  <div class="list-row">
+    <div><h2>{{ account.full_name }}</h2><p class="muted">{{ account.email }}</p></div>
+    {% if account.role == 'admin' %}<span class="tag">Әкімші</span>
+    {% else %}
+    <form method="post" class="user-form" data-api="/api/admin/users/{{ account.id }}" data-method="PUT">
+      <label>Рөл<select name="role"><option value="student" {% if account.role == 'student' %}selected{% endif %}>Студент</option><option value="teacher" {% if account.role == 'teacher' %}selected{% endif %}>Оқытушы</option></select></label>
+      <label>Топ<select name="group_id"><option value="">Топсыз</option>{% for group in groups %}<option value="{{ group.id }}" {% if account.group_id == group.id %}selected{% endif %}>{{ group.name }}</option>{% endfor %}</select></label>
+      <button class="button small">Сақтау</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="split">
+  <section class="panel detail">
+    <h2>Пәндер</h2>
+    <form method="post" class="inline-form" data-api="/api/admin/subjects"><label>Жаңа пән<input name="name" minlength="2" maxlength="80" required></label><button class="button small">Қосу</button></form>
+    {% for subject in subjects %}
+    <div class="settings-row">
+      <form method="post" class="inline-form" data-api="/api/admin/subjects/{{ subject.id }}" data-method="PUT">
+        <label class="sr-only" for="subject-{{ subject.id }}">Пәннің атауы</label><input id="subject-{{ subject.id }}" name="name" value="{{ subject.name }}" minlength="2" maxlength="80" required><button class="button subtle small">Сақтау</button>
+      </form>
+      <form method="post" data-api="/api/admin/subjects/{{ subject.id }}" data-method="DELETE" data-confirm="Пәнді жою керек пе?"><button class="button danger small">Жою</button></form>
+    </div>
+    {% endfor %}
+  </section>
+  <section class="panel detail">
+    <h2>Оқу топтары</h2>
+    <form method="post" class="inline-form" data-api="/api/admin/groups"><label>Жаңа топ<input name="name" minlength="2" maxlength="80" required></label><button class="button small">Қосу</button></form>
+    {% if groups %}<ul class="group-list">{% for group in groups %}<li>{{ group.name }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

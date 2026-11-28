@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ '/admin' if viewer.role == 'admin' else '/teacher' if can_manage else '/' }}">{{ 'Басқаруға оралу' if viewer.role == 'admin' else 'Жазбаларға оралу' if can_manage else 'Каталогқа оралу' }}</a>
+<div class="detail-grid">
+  <article class="panel detail">
+    <div class="card-tags"><span class="tag">{{ kinds.get(item.kind, item.kind) }}</span>{% if can_manage %}<span class="tag {{ item.state }}">{{ states[item.state] }}</span>{% endif %}</div>
+    <p class="subject">{{ item.subject.name }}</p>
+    <h1>{{ item.title }}</h1>
+    <p class="muted">{{ item.author.full_name }}{% if item.published_at %} · {{ item.published_at | localdate }}{% endif %}</p>
+    <div class="body-text">{{ item.description }}</div>
+    {% if item.attachments %}
+    <section class="files"><h2>Тіркелген файлдар</h2>
+      {% for file in item.attachments %}
+      {% set file_url = url_for('download', publication_id=item.id, file_id=file.id) %}
+      <div class="file-row"><span><strong>{{ file.original_name }}</strong><small>{{ file.size_bytes | filesize }}</small></span><a class="button subtle small" href="{{ file_url }}">Жүктеу</a></div>
+      {% if file.content_type in preview_images %}
+      <img class="attachment-preview" src="{{ file_url }}?preview=true" alt="{{ file.original_name }}" loading="lazy">
+      {% elif file.content_type in preview_videos %}
+      <video class="attachment-preview" src="{{ file_url }}?preview=true" controls preload="metadata" aria-label="{{ file.original_name }}"></video>
+      {% endif %}
+      {% endfor %}
+    </section>
+    {% endif %}
+  </article>
+  <aside class="panel side-panel">
+    <h2>Кімге арналған</h2>
+    <p>{% if item.recipient %}{{ 'Сізге арналған' if viewer.role == 'student' else item.recipient.full_name }}{% elif item.group %}{{ item.group.name }} тобы{% else %}Барлық студенттерге{% endif %}</p>
+    {% if can_manage and item.review_note %}<h3>Әкімшінің ескертпесі</h3><p class="notice">{{ item.review_note }}</p>{% endif %}
+    {% if can_manage and item.state in ['draft', 'returned'] %}<a class="button" href="/teacher/editor?publication_id={{ item.id }}">Өңдеу</a>{% endif %}
+    {% if viewer.role == 'admin' and item.state in ['pending', 'published'] %}
+      <hr>
+      <h2>{{ 'Модерация' if item.state == 'pending' else 'Жарияланымды басқару' }}</h2>
+      {% if item.state == 'pending' %}
+      <form method="post" data-api="/api/publications/{{ item.id }}/review" data-next="/admin"><input type="hidden" name="action" value="approve"><button class="button">Мақұлдап жариялау</button></form>
+      {% endif %}
+      <form method="post" class="stack review-form" data-api="/api/publications/{{ item.id }}/review" data-next="/admin{{ '?tab=published' if item.state == 'published' else '' }}">
+        <input type="hidden" name="action" value="{{ 'withdraw' if item.state == 'published' else 'return' }}">
+        <label>Себебі<textarea name="note" rows="3" required minlength="3" maxlength="1000"></textarea></label>
+        <button class="button danger">{{ 'Жарияланымнан алу' if item.state == 'published' else 'Түзетуге қайтару' }}</button>
+      </form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Тіркелу' if registering else 'Кіру' }}{% endblock %}
+{% block content %}
+<section class="panel auth-panel">
+  <h1>{{ 'Студент ретінде тіркелу' if registering else 'Жүйеге кіру' }}</h1>
+  <form method="post" class="stack" data-api="{{ '/api/auth/register' if registering else '/api/auth/token' }}" data-format="{{ 'json' if registering else 'urlencoded' }}" data-next="{{ '/login?registered=1' if registering else '/' }}">
+    {% if request.query_params.get('registered') == '1' %}<p class="notice">Тіркелгі жасалды. Электрондық пошта мен құпиясөзді енгізіңіз.</p>{% endif %}
+    {% if registering %}<label>Аты-жөні<input name="full_name" autocomplete="name" required minlength="2" maxlength="150"></label>{% endif %}
+    <label>Электрондық пошта<input name="{{ 'email' if registering else 'username' }}" type="email" autocomplete="username" required maxlength="254"></label>
+    <label>Құпиясөз<input name="password" type="password" autocomplete="{{ 'new-password' if registering else 'current-password' }}" {% if registering %}minlength="8" maxlength="72"{% endif %} required></label>
+    <button class="button">{{ 'Тіркелу' if registering else 'Кіру' }}</button>
+  </form>
+  <p class="muted">{% if registering %}Тіркелгіңіз бар ма? <a href="/login">Кіру</a>{% else %}Тіркелгіңіз жоқ па? <a href="/register">Студент ретінде тіркелу</a>{% endif %}</p>
+</section>
+{% endblock %}

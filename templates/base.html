@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <title>{% block title %}Оқу материалдары{% endblock %} · Oqu Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='portal.css') }}?v={{ portal_css_version }}">
+  <script defer src="{{ url_for('static', path='portal.js') }}?v={{ portal_js_version }}"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>Oqu <strong>Portal</strong></span></a>
+    {% if viewer %}
+    <nav aria-label="Негізгі мәзір">
+      <a href="/" {% if nav == 'catalog' %}aria-current="page"{% endif %}>Материалдар</a>
+      {% if viewer.role in ['teacher', 'admin'] %}<a href="/teacher" {% if nav == 'teacher' %}aria-current="page"{% endif %}>Менің жазбаларым</a>{% endif %}
+      {% if viewer.role == 'admin' %}
+      <a href="/admin" {% if nav == 'admin' %}aria-current="page"{% endif %}>Басқару</a>
+      <a class="button subtle small" href="/docs" target="_blank" rel="noopener">FastAPI · Swagger UI</a>
+      {% endif %}
+    </nav>
+    <div class="account">
+      <span><strong>{{ viewer.full_name }}</strong><small>{{ roles[viewer.role] }}{% if viewer.group %} · {{ viewer.group.name }}{% endif %}</small></span>
+      <form data-api="/api/auth/logout" data-next="/"><button class="button subtle small">Шығу</button></form>
+    </div>
+    {% else %}
+    <nav aria-label="Тіркелгі"><a href="/login">Кіру</a><a class="button small" href="/register">Тіркелу</a></nav>
+    {% endif %}
+  </div>
+</header>
+<main class="shell main">
+  <p class="feedback" id="page-feedback" role="alert" hidden></p>
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>
