@@ -11,5 +11,16 @@
     <button class="button">{{ 'Тіркелу' if registering else 'Кіру' }}</button>
   </form>
   <p class="muted">{% if registering %}Тіркелгіңіз бар ма? <a href="/login">Кіру</a>{% else %}Тіркелгіңіз жоқ па? <a href="/register">Студент ретінде тіркелу</a>{% endif %}</p>
+  {% if demo_available %}
+  <hr>
+  <section aria-labelledby="demo-heading">
+    <h2 id="demo-heading">Демо кіру</h2>
+    <form method="post" action="/api/auth/demo" class="actions">
+      {% for role in ['student', 'teacher', 'admin'] %}
+      <button class="button subtle small" name="role" value="{{ role }}">{{ roles[role] }}</button>
+      {% endfor %}
+    </form>
+  </section>
+  {% endif %}
 </section>
 {% endblock %}

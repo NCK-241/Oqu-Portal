@@ -2,11 +2,12 @@ import os
 import secrets
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 import bcrypt
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +23,19 @@ Db = Annotated[Session, Depends(get_session)]
 oauth = OAuth2PasswordBearer(tokenUrl="/api/auth/token", auto_error=False)
 COOKIE = "portal_session"
 SESSION_SECONDS = 8 * 60 * 60
+DEMO_ACCESS_FILE = DATA_DIR / "demo-access.txt"
+DemoRole = Literal["student", "teacher", "admin"]
+
+
+def demo_available(request: Request) -> bool:
+    loopback = {"127.0.0.1", "::1", "localhost"}
+    return (
+        os.environ.get("PORTAL_LOCAL_DEMO") == "1"
+        and request.url.hostname in loopback
+        and request.client is not None
+        and request.client.host in loopback
+        and DEMO_ACCESS_FILE.is_file()
+    )
 
 
 @lru_cache(maxsize=1)
@@ -52,6 +66,16 @@ def credentials(user: User) -> str:
         secret_key(),
         algorithm="HS256",
     )
+
+
+def set_session(request: Request, response: Response, user: User) -> str:
+    token = credentials(user)
+    response.set_cookie(
+        COOKIE, token, max_age=SESSION_SECONDS, httponly=True,
+        samesite="strict", secure=request.url.scheme == "https",
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return token
 
 
 def require_same_origin(request: Request):
@@ -127,13 +151,33 @@ def login(
     password = form.password.encode()
     if user is None or len(password) > 72 or not bcrypt.checkpw(password, user.password_hash.encode()):
         raise HTTPException(401, "Электрондық пошта немесе құпиясөз қате.")
-    token = credentials(user)
-    response.set_cookie(
-        COOKIE, token, max_age=SESSION_SECONDS, httponly=True,
-        samesite="strict", secure=request.url.scheme == "https",
-    )
-    response.headers["Cache-Control"] = "no-store"
+    token = set_session(request, response, user)
     return {"access_token": token, "token_type": "bearer"}
+
+
+@router.post("/demo", include_in_schema=False)
+def demo_login(request: Request, session: Db, role: Annotated[DemoRole, Form()]):
+    if not demo_available(request):
+        raise HTTPException(404, "Демо режимі қолжетімсіз.")
+    if not request.headers.get("origin"):
+        raise HTTPException(403, "Демо режиміне порталдың кіру бетінен өтіңіз.")
+    require_same_origin(request)
+    email = f"{role}@oqu.test"
+    prefix = f"{role}: {email} / "
+    user = session.scalar(select(User).where(User.email == email, User.role == role))
+    try:
+        password = next(
+            line[len(prefix):]
+            for line in DEMO_ACCESS_FILE.read_text(encoding="utf-8").splitlines()
+            if line.startswith(prefix)
+        ).encode()
+    except (OSError, UnicodeError, StopIteration):
+        raise HTTPException(404, "Демо тіркелгісі табылмады.") from None
+    if user is None or not 0 < len(password) <= 72 or not bcrypt.checkpw(password, user.password_hash.encode()):
+        raise HTTPException(404, "Демо тіркелгісі табылмады.")
+    response = RedirectResponse("/admin" if role == "admin" else "/", status_code=303)
+    set_session(request, response, user)
+    return response
 
 
 @router.post("/logout", status_code=204)

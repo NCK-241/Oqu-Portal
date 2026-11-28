@@ -104,7 +104,11 @@ def home(
 def auth_page(request: Request, user: Viewer):
     if user is not None:
         return RedirectResponse("/", status_code=303)
-    return render(request, "auth.html", registering=request.url.path == "/register")
+    registering = request.url.path == "/register"
+    return render(
+        request, "auth.html", registering=registering,
+        demo_available=not registering and auth.demo_available(request),
+    )
 
 
 @app.get("/publication/{publication_id}", include_in_schema=False)

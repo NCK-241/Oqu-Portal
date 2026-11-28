@@ -7,14 +7,11 @@ from uuid import uuid4
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.auth import hash_password
-from app.database import DATA_DIR, UPLOAD_DIR, engine, init_db
+from app.auth import DEMO_ACCESS_FILE as ACCESS_FILE, hash_password
+from app.database import UPLOAD_DIR, engine, init_db
 from app.models import Attachment, Material, StudyGroup, Subject, User
 from app.publications import now
 from app.schemas import Registration
-
-
-ACCESS_FILE = DATA_DIR / "demo-access.txt"
 
 
 def create_admin(email: str, name: str):

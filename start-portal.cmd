@@ -16,7 +16,8 @@ if errorlevel 1 (
 ".venv\Scripts\python.exe" manage.py demo --if-empty
 if errorlevel 1 goto failed
 echo Oqu Portal: http://127.0.0.1:%PORTAL_PORT%
-".venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port "%PORTAL_PORT%" --reload --reload-dir app
+set "PORTAL_LOCAL_DEMO=1"
+".venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port "%PORTAL_PORT%" --no-proxy-headers --reload --reload-dir app
 if errorlevel 1 goto failed
 exit /b 0
 
