@@ -30,7 +30,7 @@ DemoRole = Literal["student", "teacher", "admin"]
 def demo_available(request: Request) -> bool:
     loopback = {"127.0.0.1", "::1", "localhost"}
     return (
-        os.environ.get("PORTAL_LOCAL_DEMO") == "1"
+        os.environ.get("PORTAL_LOCAL_DEMO", "1") == "1"
         and request.url.hostname in loopback
         and request.client is not None
         and request.client.host in loopback

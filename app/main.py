@@ -22,6 +22,10 @@ from app.schemas import KIND_LABELS, ROLE_LABELS, STATE_LABELS
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    # Prepare a fresh downloaded copy even when started directly with uvicorn.
+    if auth.os.environ.get("PORTAL_LOCAL_DEMO", "1") == "1":
+        from manage import demo
+        demo(if_empty=True)
     auth.secret_key()
     yield
 
